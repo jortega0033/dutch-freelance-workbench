@@ -183,3 +183,39 @@ How a ticket gets from the queue to a ready pull request. The pieces are describ
 - **UI and copy.** The ten rules in [docs/ui-quality.md](docs/ui-quality.md) are binding; the `ui-ux-pro-max` and `unslop` skills are in `.claude/skills/`. Colours come from the Pipenzo tokens in [docs/design-tokens.md](docs/design-tokens.md); new UI adds no colour literals.
 - **Decisions.** [docs/owner-decisions.md](docs/owner-decisions.md) records the owner's decisions; an agent that finds one blocking a ticket stops and says so.
 - **Merging and releasing.** Only the owner merges and releases ([docs/RELEASING.md](docs/RELEASING.md)). Agents never merge, never enable auto-merge and never push to `main`.
+
+<!-- sdlc-kit:tools start -->
+## Tools: one per job
+
+Each job has one tool. Do not run a second tool for the same job, and do not install other skills or plugins in a ticket. Where a user-level skill and a repository skill do the same job, use the repository one.
+
+| Job | Tool | Rule |
+|---|---|---|
+| Ticket flow | `/next-ticket`, `/implement-ticket`, Loop triage | Leads. Other skills help inside a ticket; none of them picks, splits or merges tickets. |
+| End-to-end technical spec | `/tech-spec` (owner-started): architecture, infra, backend, data, DevOps, frontend, security, privacy, observability, cost, one specialist per section | Before the first ticket and before a change to a boundary, data model, deployment or cost. |
+| Specs and design documents | Elephant-Goldfish: Spec drafts with fresh-eyes reviewers (`/egm:egm-draft`, `/egm:egm-review`), and the drift report that compares documents with the code (`/egm:egm-drift-report`) | Its reviewers are extra readers, not a gate. |
+| Test-first work | `tdd` | Use for any ticket that changes behaviour. |
+| Hard bugs and slow paths | `diagnosing-bugs` | Before guessing at a fix. |
+| Module boundaries | `codebase-design` | When a ticket adds or changes an interface or a seam. |
+| Open logic or UI question | `prototype` | Throwaway code on its own branch, never merged. |
+| Milestone retrospective | `/retro` (owner-started; reads `writing-for-agents`) | After each milestone: propose changes to checks, standards and `CLAUDE.md`; the owner decides. |
+| Code security review | `/security-audit` (owner-started, Cloudflare): reads the code for exploitable bugs and proposes the smallest fix | Before a release and on changes to auth, permissions, data access or parsing, only on this repository's own code. Without an OS sandbox (no network, empty environment) it only reads source; never give it real secrets. Start with the `quick` profile or a budget: one run finds about half of what several find. Its validators need WSL, Linux or macOS. |
+| Code quality | Code Reviewer and Reality Checker | The gates decide; nothing replaces them. |
+| UI | `ui-ux-pro-max` to start a screen, `docs/ui-quality.md` to check it | Binding for every changed screen. |
+| Copy | `unslop` | User-facing text, documentation and pull request text. |
+
+Third-party tools and their licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Stop rules
+
+These limits override any "repeat until", "look again", "NEEDS WORK by default" or "only after both gates passed" wording in skills, playbooks and role files.
+
+- One prompt, one ticket. When the ticket is handed off, end the turn. Never start another ticket on your own.
+- A finding is material only if it is a bug, a security problem, a failed acceptance criterion or a failing check. Everything else goes into the pull request as a follow-up and does not reopen the work.
+- Specialist reviewers (the roles run after coding, before the gates) run once.
+- Code Reviewer and Reality Checker run at most two rounds each; round two is the review after the last fix. After round two make no further code edits. If a material finding is still open, hand off anyway as the playbook says (a draft pull request, or a report when no pull request was asked for or GitHub cannot be reached): both gates having run on the current diff is enough. List the finding under "Open findings" and end the turn.
+- Reality Checker checks only the ticket's acceptance criteria against the evidence and passes when every criterion has evidence. "NEEDS WORK by default" and "2-3 revision cycles" in its role file do not apply.
+- CI: at most one fix push per ticket. It gets one review round of each gate on the new diff; if CI is still red after that, stop and report.
+- Stuck: when the same check fails three times in a row, or a fix undoes an earlier fix, stop and report what blocks you.
+- Never poll, sleep or watch. To wait for something outside the session, end the turn.
+<!-- sdlc-kit:tools end -->
